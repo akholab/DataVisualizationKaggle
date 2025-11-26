@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iris Dataset - Interactive Visualizations</title>
+    <script src="https://cdn.plot.ly/plotly-2.26.0.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #20B2AA 0%, #1E3A8A 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 30px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 3px solid #20B2AA;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+        }
+        
+        .sticky-title {
+            display: none;
+            color: white;
+            font-size: 1.5em;
+            margin: 0;
+            padding: 0;
+            align-self: center;
+            white-space: nowrap;
+            transition: all 0.3s ease;
+        }
+        
+        .sticky-header.scrolled .sticky-title {
+            display: block;
+        }
+        
+        .info-items-group {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        
+        .sticky-header.scrolled .info-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            align-items: center;
+            justify-items: center;
+        }
+        
+        .sticky-header.scrolled .info-panel .sticky-title {
+            grid-column: 1;
+            justify-self: center;
+        }
+        
+        .sticky-header.scrolled .info-items-group {
+            grid-column: 2;
+            justify-self: center;
+        }
+        
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background-color: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            margin-bottom: 30px;
+            border-radius: 10px;
+        }
+        
+        .sticky-header.scrolled {
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .info-panel {
+            background: linear-gradient(135deg, #20B2AA 0%, #1E3A8A 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .sticky-header.scrolled .info-panel {
+            padding: 10px 20px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+        
+        .info-item {
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        
+        .info-item strong {
+            display: block;
+            font-size: 1.2em;
+            margin-bottom: 5px;
+            transition: all 0.3s ease;
+        }
+        
+        .sticky-header.scrolled .info-item strong {
+            font-size: 1em;
+            margin-bottom: 2px;
+        }
+        
+        .controls {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 0;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .sticky-header.scrolled .controls {
+            padding: 10px 15px;
+            border-radius: 6px;
+        }
+        
+        .sticky-header.scrolled .controls label {
+            font-size: 0.9em;
+            margin-bottom: 0;
+        }
+        
+        .controls label {
+            font-weight: bold;
+            color: #495057;
+            margin: 0;
+            white-space: nowrap;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .checkbox-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: #20B2AA;
+        }
+        
+        .checkbox-item label {
+            margin: 0;
+            font-weight: normal;
+            cursor: pointer;
+        }
+        
+        .chart-side-by-side {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .chart-side-by-side .chart-sub {
+            width: 100%;
+            height: 600px;
+        }
+        
+        @media (max-width: 1200px) {
+            .chart-side-by-side {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .chart-container {
+            margin: 30px 0;
+            padding: 20px;
+            background-color: #fafafa;
+            border-radius: 10px;
+            border: 1px solid #e0e0e0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        
+        .chart-container h2 {
+            color: #34495e;
+            margin-bottom: 20px;
+            padding-left: 15px;
+            border-left: 4px solid #20B2AA;
+        }
+        
+        .chart-div {
+            width: 100%;
+            height: 500px;
+        }
+        
+        .chart-div-large {
+            width: 100%;
+            height: 600px;
+        }
+        
+        .chart-div-3d {
+            width: 100%;
+            height: 700px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #20B2AA;
+            font-size: 1.2em;
+        }
+        
+        .error {
+            background-color: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border-left: 4px solid #c33;
+        }
+        
+        .footer {
+            margin-top: 50px;
+            padding: 20px;
+            text-align: center;
+            border-top: 2px solid #e0e0e0;
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        .footer a {
+            color: #20B2AA;
+            text-decoration: none;
+            font-weight: bold;
+            transition: color 0.3s ease;
+        }
+        
+        .footer a:hover {
+            color: #228B22;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌺 Iris Dataset - Interactive Visualizations</h1>
+        </header>
+        
+        <div class="sticky-header" id="stickyHeader">
+            <div class="info-panel" id="infoPanel">
+                <h1 class="sticky-title">🌺 Iris Dataset - Interactive Visualizations</h1>
+                <div class="info-items-group">
+                    <div class="info-item">
+                        <strong id="totalSamples">-</strong>
+                        <span>Total Samples</span>
+                    </div>
+                    <div class="info-item">
+                        <strong id="totalFeatures">-</strong>
+                        <span>Features</span>
+                    </div>
+                    <div class="info-item">
+                        <strong id="totalSpecies">-</strong>
+                        <span>Species</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="controls">
+                <label>Filter by Species (select one or more):</label>
+                <div class="checkbox-group" id="speciesCheckboxes">
+                    <!-- Checkboxes will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+        
+        <div class="chart-container">
+            <h2>1. Scatter Plots</h2>
+            <div class="chart-side-by-side">
+                <div>
+                    <h3 style="margin-bottom: 15px; color: #20B2AA;">Sepal Length vs Sepal Width</h3>
+                    <div class="chart-sub" id="chart1" style="height: 500px;">
+                        <div class="loading">Loading chart...</div>
+                    </div>
+                </div>
+                <div>
+                    <h3 style="margin-bottom: 15px; color: #20B2AA;">Petal Length vs Petal Width</h3>
+                    <div class="chart-sub" id="chart2" style="height: 500px;">
+                        <div class="loading">Loading chart...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="chart-container">
+            <h2>2. Feature Distributions</h2>
+            <div class="chart-side-by-side">
+                <div>
+                    <h3 style="margin-bottom: 15px; color: #20B2AA;">Box Plots</h3>
+                    <div class="chart-sub" id="chart3-box">
+                        <div class="loading">Loading chart...</div>
+                    </div>
+                </div>
+                <div>
+                    <h3 style="margin-bottom: 15px; color: #20B2AA;">Violin Plots</h3>
+                    <div class="chart-sub" id="chart3-violin">
+                        <div class="loading">Loading chart...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="chart-container">
+            <h2>3. Correlation Matrix & Heatmap of Means</h2>
+            <div class="chart-side-by-side">
+                <div>
+                    <h3 style="margin-bottom: 15px; color: #20B2AA;">Correlation Matrix</h3>
+                    <div class="chart-sub" id="chart4" style="height: 500px;">
+                        <div class="loading">Loading chart...</div>
+                    </div>
+                </div>
+                <div>
+                    <h3 style="margin-bottom: 15px; color: #20B2AA;">Heatmap of Means</h3>
+                    <div class="chart-sub" id="chart10" style="height: 500px;">
+                        <div class="loading">Loading chart...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="chart-container">
+            <h2>5. Species Distribution & Parallel Coordinates</h2>
+            <div class="chart-side-by-side">
+                <div>
+                    <h3 style="margin-bottom: 15px; color: #20B2AA;">Species Distribution</h3>
+                    <div class="chart-sub" id="chart6" style="height: 500px;">
+                        <div class="loading">Loading chart...</div>
+                    </div>
+                </div>
+                <div>
+                    <h3 style="margin-bottom: 15px; color: #20B2AA;">Parallel Coordinates Plot</h3>
+                    <div class="chart-sub" id="chart7" style="height: 500px;">
+                        <div class="loading">Loading chart...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="chart-container">
+            <h2>4. Radar Chart & Ridge Plots</h2>
+            <div class="chart-side-by-side">
+                <div>
+                    <h3 style="margin-bottom: 15px; color: #20B2AA;">Radar Chart - Species Comparison</h3>
+                    <div class="chart-sub" id="chart8" style="height: 700px;">
+                        <div class="loading">Loading chart...</div>
+                    </div>
+                </div>
+                <div>
+                    <h3 style="margin-bottom: 15px; color: #20B2AA;">Ridge Plots - Overlapping Distributions</h3>
+                    <div class="chart-sub" id="chart9" style="height: 700px;">
+                        <div class="loading">Loading chart...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>Dataset source: <a href="https://www.kaggle.com/datasets/uciml/iris" target="_blank" rel="noopener noreferrer">Iris Species Dataset on Kaggle</a></p>
+        </div>
+    </div>
+
+    <script>
+        let allData = [];
+        let summary = {};
+        let selectedSpecies = [];
+        
+        // Fetch data on page load
+        async function loadData() {
+            try {
+                const [dataResponse, summaryResponse] = await Promise.all([
+                    fetch('/api/data'),
+                    fetch('/api/summary')
+                ]);
+                
+                allData = await dataResponse.json();
+                summary = await summaryResponse.json();
+                
+                updateInfoPanel();
+                populateSpeciesFilter();
+                createAllCharts();
+            } catch (error) {
+                console.error('Error loading data:', error);
+                document.querySelectorAll('.chart-div, .chart-div-large, .chart-div-3d').forEach(div => {
+                    div.innerHTML = `<div class="error">Error loading data: ${error.message}</div>`;
+                });
+            }
+        }
+        
+        function updateInfoPanel() {
+            document.getElementById('totalSamples').textContent = summary.shape.rows;
+            document.getElementById('totalFeatures').textContent = summary.shape.columns;
+            document.getElementById('totalSpecies').textContent = summary.species.length;
+        }
+        
+        function populateSpeciesFilter() {
+            const container = document.getElementById('speciesCheckboxes');
+            container.innerHTML = '';
+            
+            // Add "All" checkbox
+            const allItem = document.createElement('div');
+            allItem.className = 'checkbox-item';
+            const allCheckbox = document.createElement('input');
+            allCheckbox.type = 'checkbox';
+            allCheckbox.id = 'species-all';
+            allCheckbox.value = 'all';
+            allCheckbox.checked = true;
+            allCheckbox.onchange = function() {
+                const speciesCheckboxes = document.querySelectorAll('#speciesCheckboxes input[type="checkbox"]:not(#species-all)');
+                if (this.checked) {
+                    // If "All" is checked, check all species boxes
+                    speciesCheckboxes.forEach(cb => cb.checked = true);
+                    selectedSpecies = [...summary.species];
+                } else {
+                    // If "All" is unchecked, uncheck all species and check only the first one
+                    speciesCheckboxes.forEach(cb => cb.checked = false);
+                    if (speciesCheckboxes.length > 0) {
+                        speciesCheckboxes[0].checked = true;
+                        selectedSpecies = [summary.species[0]];
+                    } else {
+                        selectedSpecies = [];
+                    }
+                }
+                updateCharts();
+            };
+            const allLabel = document.createElement('label');
+            allLabel.htmlFor = 'species-all';
+            allLabel.textContent = 'All Species';
+            allItem.appendChild(allCheckbox);
+            allItem.appendChild(allLabel);
+            container.appendChild(allItem);
+            
+            // Add species checkboxes
+            summary.species.forEach(species => {
+                const item = document.createElement('div');
+                item.className = 'checkbox-item';
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.id = `species-${species}`;
+                checkbox.value = species;
+                checkbox.checked = true;
+                checkbox.onchange = function() {
+                    const allCheckbox = document.getElementById('species-all');
+                    if (this.checked) {
+                        // When a species is checked, uncheck "All"
+                        allCheckbox.checked = false;
+                        if (!selectedSpecies.includes(species)) {
+                            selectedSpecies.push(species);
+                        }
+                        // If all species are now checked, check "All" instead
+                        const allChecked = Array.from(document.querySelectorAll('#speciesCheckboxes input[type="checkbox"]:not(#species-all)')).every(cb => cb.checked);
+                        if (allChecked) {
+                            allCheckbox.checked = true;
+                            selectedSpecies = [...summary.species];
+                        }
+                    } else {
+                        // When a species is unchecked, uncheck "All"
+                        allCheckbox.checked = false;
+                        const index = selectedSpecies.indexOf(species);
+                        if (index > -1) {
+                            selectedSpecies.splice(index, 1);
+                        }
+                    }
+                    updateCharts();
+                };
+                const label = document.createElement('label');
+                label.htmlFor = `species-${species}`;
+                label.textContent = species;
+                item.appendChild(checkbox);
+                item.appendChild(label);
+                container.appendChild(item);
+            });
+            
+            // Initialize with all species selected
+            selectedSpecies = [...summary.species];
+        }
+        
+        function getFilteredData() {
+            if (selectedSpecies.length === 0 || selectedSpecies.length === summary.species.length) {
+                return allData;
+            }
+            return allData.filter(d => selectedSpecies.includes(d.Species));
+        }
+        
+        function updateCharts() {
+            createAllCharts();
+        }
+        
+        function createAllCharts() {
+            const filteredData = getFilteredData();
+            try {
+                createChart1(filteredData);
+                createChart2(filteredData);
+                createChart3(filteredData);
+                createChart4();
+                createChart6();
+                createChart7(filteredData);
+                createChart8();
+                createChart9(filteredData);
+                createChart10();
+            } catch (error) {
+                console.error('Error creating charts:', error);
+            }
+        }
+        
+        // Chart 1: Sepal Length vs Sepal Width
+        function createChart1(data) {
+            document.getElementById('chart1').innerHTML = '';
+            const colors = {'Iris-setosa': '#20B2AA', 'Iris-versicolor': '#228B22', 'Iris-virginica': '#1E3A8A'};
+            const activeSpecies = selectedSpecies.length === 0 || selectedSpecies.length === summary.species.length 
+                ? summary.species 
+                : selectedSpecies;
+            
+            const traces = activeSpecies.map(species => ({
+                x: data.filter(d => d.Species === species).map(d => d.SepalLengthCm),
+                y: data.filter(d => d.Species === species).map(d => d.SepalWidthCm),
+                mode: 'markers',
+                type: 'scatter',
+                name: species,
+                marker: { color: colors[species], size: 8 }
+            }));
+            
+            const layout = {
+                title: '',
+                xaxis: { title: 'Sepal Length (cm)' },
+                yaxis: { title: 'Sepal Width (cm)' },
+                hovermode: 'closest',
+                height: 500,
+                showlegend: true
+            };
+            
+            Plotly.newPlot('chart1', traces, layout);
+        }
+        
+        // Chart 2: Petal Length vs Petal Width
+        function createChart2(data) {
+            document.getElementById('chart2').innerHTML = '';
+            const colors = {'Iris-setosa': '#20B2AA', 'Iris-versicolor': '#228B22', 'Iris-virginica': '#1E3A8A'};
+            const activeSpecies = selectedSpecies.length === 0 || selectedSpecies.length === summary.species.length 
+                ? summary.species 
+                : selectedSpecies;
+            
+            const traces = activeSpecies.map(species => ({
+                x: data.filter(d => d.Species === species).map(d => d.PetalLengthCm),
+                y: data.filter(d => d.Species === species).map(d => d.PetalWidthCm),
+                mode: 'markers',
+                type: 'scatter',
+                name: species,
+                marker: { color: colors[species], size: 8 }
+            }));
+            
+            const layout = {
+                title: '',
+                xaxis: { title: 'Petal Length (cm)' },
+                yaxis: { title: 'Petal Width (cm)' },
+                hovermode: 'closest',
+                height: 500,
+                showlegend: true
+            };
+            
+            Plotly.newPlot('chart2', traces, layout);
+        }
+        
+        // Chart 3: Feature Distributions (Box and Violin side by side)
+        function createChart3(data) {
+            const features = ['SepalLengthCm', 'SepalWidthCm', 'PetalLengthCm', 'PetalWidthCm'];
+            const colors = {'Iris-setosa': '#20B2AA', 'Iris-versicolor': '#228B22', 'Iris-virginica': '#1E3A8A'};
+            const activeSpecies = selectedSpecies.length === 0 || selectedSpecies.length === summary.species.length 
+                ? summary.species 
+                : selectedSpecies;
+            
+            // Create Box Plot
+            document.getElementById('chart3-box').innerHTML = '';
+            const boxTraces = [];
+            features.forEach((feature, featIdx) => {
+                activeSpecies.forEach((spec, specIdx) => {
+                    const speciesData = data.filter(d => d.Species === spec).map(d => d[feature]);
+                    if (speciesData.length > 0) {
+                        boxTraces.push({
+                            y: speciesData,
+                            name: `${spec} - ${feature.replace('Cm', '')}`,
+                            type: 'box',
+                            marker: { color: colors[spec] },
+                            showlegend: featIdx === 0
+                        });
+                    }
+                });
+            });
+            
+            const boxLayout = {
+                title: '',
+                yaxis: { title: 'Value (cm)' },
+                height: 600,
+                xaxis: {
+                    tickmode: 'array',
+                    tickvals: Array.from({length: features.length * activeSpecies.length}, (_, i) => i),
+                    ticktext: features.flatMap(f => activeSpecies.map(s => `${s}<br>${f.replace('Cm', '')}`))
+                }
+            };
+            
+            Plotly.newPlot('chart3-box', boxTraces, boxLayout);
+            
+            // Create Violin Plot
+            document.getElementById('chart3-violin').innerHTML = '';
+            const violinTraces = [];
+            features.forEach((feature, featIdx) => {
+                activeSpecies.forEach((spec, specIdx) => {
+                    const speciesData = data.filter(d => d.Species === spec).map(d => d[feature]);
+                    if (speciesData.length > 0) {
+                        violinTraces.push({
+                            y: speciesData,
+                            name: `${spec} - ${feature.replace('Cm', '')}`,
+                            type: 'violin',
+                            box: { visible: true },
+                            marker: { color: colors[spec] },
+                            showlegend: featIdx === 0
+                        });
+                    }
+                });
+            });
+            
+            const violinLayout = {
+                title: '',
+                yaxis: { title: 'Value (cm)' },
+                height: 600,
+                xaxis: {
+                    tickmode: 'array',
+                    tickvals: Array.from({length: features.length * activeSpecies.length}, (_, i) => i),
+                    ticktext: features.flatMap(f => activeSpecies.map(s => `${s}<br>${f.replace('Cm', '')}`))
+                }
+            };
+            
+            Plotly.newPlot('chart3-violin', violinTraces, violinLayout);
+        }
+        
+        // Chart 4: Correlation Matrix
+        function createChart4() {
+            document.getElementById('chart4').innerHTML = '';
+            const features = summary.features;
+            const correlation = summary.correlation;
+            
+            const z = features.map(f1 => 
+                features.map(f2 => correlation[f1][f2])
+            );
+            
+            const trace = {
+                z: z,
+                x: features,
+                y: features,
+                type: 'heatmap',
+                colorscale: 'RdBu',
+                zmid: 0
+            };
+            
+            const layout = {
+                title: '',
+                height: 500
+            };
+            
+            Plotly.newPlot('chart4', [trace], layout);
+        }
+        
+        // Chart 6: Species Distribution
+        function createChart6() {
+            document.getElementById('chart6').innerHTML = '';
+            const speciesCounts = summary.species_counts;
+            const species = Object.keys(speciesCounts);
+            const counts = Object.values(speciesCounts);
+            const colors = ['#20B2AA', '#228B22', '#1E3A8A'];
+            
+            const trace = {
+                x: species,
+                y: counts,
+                type: 'bar',
+                marker: { color: colors }
+            };
+            
+            const layout = {
+                title: '',
+                xaxis: { title: 'Species' },
+                yaxis: { title: 'Number of Samples' },
+                height: 500
+            };
+            
+            Plotly.newPlot('chart6', [trace], layout);
+        }
+        
+        // Chart 7: Pair Plot (Parallel Coordinates)
+        function createChart7(data) {
+            document.getElementById('chart7').innerHTML = '';
+            const features = summary.features;
+            const speciesColors = {
+                'Iris-setosa': '#20B2AA',
+                'Iris-versicolor': '#228B22',
+                'Iris-virginica': '#1E3A8A'
+            };
+            
+            // Create parallel coordinates plot
+            const dimensions = features.map(f => ({
+                label: f.replace('Cm', ' (cm)'),
+                values: data.map(d => d[f]),
+                range: [
+                    Math.min(...data.map(d => d[f])),
+                    Math.max(...data.map(d => d[f]))
+                ]
+            }));
+            
+            // Create color mapping
+            const colorValues = data.map(d => {
+                const speciesIdx = summary.species.indexOf(d.Species);
+                return speciesIdx;
+            });
+            
+            const trace = {
+                type: 'parcoords',
+                line: {
+                    color: colorValues,
+                    colorscale: [[0, '#20B2AA'], [0.5, '#228B22'], [1, '#1E3A8A']],
+                    showscale: true,
+                    cmin: 0,
+                    cmax: 2,
+                    colorbar: {
+                        title: 'Species',
+                        tickvals: [0, 1, 2],
+                        ticktext: summary.species
+                    }
+                },
+                dimensions: dimensions
+            };
+            
+            const layout = {
+                title: '',
+                height: 500
+            };
+            
+            Plotly.newPlot('chart7', [trace], layout);
+        }
+        
+        // Chart 8: Radar Chart - Compare species across all features
+        function createChart8() {
+            document.getElementById('chart8').innerHTML = '';
+            const features = summary.features;
+            const activeSpecies = selectedSpecies.length === 0 || selectedSpecies.length === summary.species.length 
+                ? summary.species 
+                : selectedSpecies;
+            const colors = {'Iris-setosa': '#20B2AA', 'Iris-versicolor': '#228B22', 'Iris-virginica': '#1E3A8A'};
+            
+            // Calculate mean values for each species and feature
+            const traces = activeSpecies.map(species => {
+                const speciesData = allData.filter(d => d.Species === species);
+                const meanValues = features.map(feature => {
+                    const values = speciesData.map(d => d[feature]);
+                    return values.reduce((a, b) => a + b, 0) / values.length;
+                });
+                
+                return {
+                    r: meanValues,
+                    theta: features.map(f => f.replace('Cm', ' (cm)')),
+                    name: species,
+                    type: 'scatterpolar',
+                    fill: 'toself',
+                    line: { color: colors[species] },
+                    marker: { color: colors[species] }
+                };
+            });
+            
+            const layout = {
+                title: '',
+                polar: {
+                    radialaxis: {
+                        visible: true,
+                        range: [0, Math.max(...traces.flatMap(t => t.r)) * 1.1]
+                    }
+                },
+                showlegend: true,
+                height: 700
+            };
+            
+            Plotly.newPlot('chart8', traces, layout);
+        }
+        
+        // Chart 9: Ridge Plots - Overlapping distributions
+        function createChart9(data) {
+            document.getElementById('chart9').innerHTML = '';
+            const features = ['SepalLengthCm', 'SepalWidthCm', 'PetalLengthCm', 'PetalWidthCm'];
+            const activeSpecies = selectedSpecies.length === 0 || selectedSpecies.length === summary.species.length 
+                ? summary.species 
+                : selectedSpecies;
+            const colors = {'Iris-setosa': '#20B2AA', 'Iris-versicolor': '#228B22', 'Iris-virginica': '#1E3A8A'};
+            
+            // Create subplots for each feature
+            const traces = [];
+            const positions = [];
+            
+            features.forEach((feature, featIdx) => {
+                activeSpecies.forEach((spec, specIdx) => {
+                    const speciesData = data.filter(d => d.Species === spec).map(d => d[feature]);
+                    if (speciesData.length > 0) {
+                        // Create histogram data for density
+                        const min = Math.min(...speciesData);
+                        const max = Math.max(...speciesData);
+                        const bins = 30;
+                        const binWidth = (max - min) / bins;
+                        const histogram = new Array(bins).fill(0);
+                        
+                        speciesData.forEach(val => {
+                            const binIndex = Math.min(Math.floor((val - min) / binWidth), bins - 1);
+                            histogram[binIndex]++;
+                        });
+                        
+                        // Normalize to create density
+                        const maxCount = Math.max(...histogram);
+                        const density = histogram.map(count => count / maxCount);
+                        const binCenters = Array.from({length: bins}, (_, i) => min + (i + 0.5) * binWidth);
+                        
+                        // Offset for ridge plot effect
+                        const yOffset = featIdx * 3 + specIdx;
+                        
+                        traces.push({
+                            x: binCenters,
+                            y: density.map(d => d + yOffset),
+                            type: 'scatter',
+                            mode: 'lines',
+                            fill: 'tozeroy',
+                            name: `${spec} - ${feature.replace('Cm', '')}`,
+                            line: { color: colors[spec], width: 2 },
+                            showlegend: featIdx === 0,
+                            xaxis: `x${featIdx + 1}`,
+                            yaxis: `y${featIdx + 1}`
+                        });
+                    }
+                });
+            });
+            
+            // Create subplot layout
+            const layout = {
+                title: '',
+                grid: {
+                    rows: features.length,
+                    columns: 1,
+                    pattern: 'independent',
+                    roworder: 'top to bottom'
+                },
+                height: 700,
+                showlegend: true
+            };
+            
+            // Set y-axis labels for each subplot
+            features.forEach((feature, idx) => {
+                layout[`yaxis${idx === 0 ? '' : idx + 1}`] = {
+                    title: feature.replace('Cm', ' (cm)'),
+                    showticklabels: false,
+                    range: [idx * 3 - 0.5, idx * 3 + activeSpecies.length * 2 + 0.5]
+                };
+                layout[`xaxis${idx === 0 ? '' : idx + 1}`] = {
+                    title: 'Value (cm)'
+                };
+            });
+            
+            Plotly.newPlot('chart9', traces, layout);
+        }
+        
+        // Chart 10: Heatmap of Means - Quick numerical comparison
+        function createChart10() {
+            document.getElementById('chart10').innerHTML = '';
+            const features = summary.features;
+            const activeSpecies = selectedSpecies.length === 0 || selectedSpecies.length === summary.species.length 
+                ? summary.species 
+                : selectedSpecies;
+            
+            // Calculate mean values for each species and feature
+            const z = activeSpecies.map(species => {
+                const speciesData = allData.filter(d => d.Species === species);
+                return features.map(feature => {
+                    const values = speciesData.map(d => d[feature]);
+                    return values.reduce((a, b) => a + b, 0) / values.length;
+                });
+            });
+            
+            // Create annotations for text values
+            const annotations = [];
+            activeSpecies.forEach((species, i) => {
+                features.forEach((feature, j) => {
+                    annotations.push({
+                        x: feature.replace('Cm', ' (cm)'),
+                        y: species,
+                        text: z[i][j].toFixed(2),
+                        showarrow: false,
+                        font: { color: 'white', size: 12 }
+                    });
+                });
+            });
+            
+            const trace = {
+                z: z,
+                x: features.map(f => f.replace('Cm', ' (cm)')),
+                y: activeSpecies,
+                type: 'heatmap',
+                colorscale: 'Viridis',
+                showscale: true,
+                colorbar: { title: 'Mean Value (cm)' },
+                text: z.map(row => row.map(val => val.toFixed(2))),
+                texttemplate: '%{text}',
+                textfont: { color: 'white' }
+            };
+            
+            const layout = {
+                title: '',
+                xaxis: { title: 'Feature' },
+                yaxis: { title: 'Species' },
+                height: 500,
+                annotations: annotations
+            };
+            
+            Plotly.newPlot('chart10', [trace], layout);
+        }
+        
+        // Sticky header scroll handler
+        function handleScroll() {
+            const stickyHeader = document.getElementById('stickyHeader');
+            if (window.scrollY > 50) {
+                stickyHeader.classList.add('scrolled');
+            } else {
+                stickyHeader.classList.remove('scrolled');
+            }
+        }
+        
+        // Add scroll event listener
+        window.addEventListener('scroll', handleScroll);
+        
+        // Load data when page loads
+        loadData();
+    </script>
+</body>
+</html>
+
